@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  localstack:
+    image: localstack/localstack:1.2.0
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=kinesis,s3
+      - DEFAULT_REGION=us-east-1
+      - LS_LOG=WARN
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+
+  article-publisher:
+    build: ./populate-script
+    volumes:
+      - ./populate-script:/app
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - NUM_ITERATIONS=10
+      # Adjust DATASET_SIZE_MB as needed for scalability testing.
+      - DATASET_SIZE_MB=1
+    depends_on:
+      - localstack
+
+  # ---- Our pipeline (added for the challenge) ----
+  pipeline:
+    build: ./pipeline
+    environment:
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - STREAM_NAME=MyStream
+      - BUCKET_NAME=my-bucket
+      # Producer sleeps 60s between bursts; stop only after clearly longer silence.
+      - IDLE_TIMEOUT_S=150
+      - FLUSH_MAX_AGE_S=30
+    depends_on:
+      - localstack
+      - article-publisher

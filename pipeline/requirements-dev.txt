@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+moto[server,kinesis,s3]>=5
+faker
