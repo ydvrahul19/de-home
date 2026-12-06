@@ -6,10 +6,11 @@ from pipeline.config import Settings
 
 @pytest.fixture(scope="session")
 def moto_url():
-    server = ThreadedMotoServer(port=0, verbose=False)
+    # explicit loopback: connecting to 0.0.0.0 fails on Windows
+    server = ThreadedMotoServer(ip_address="127.0.0.1", port=0, verbose=False)
     server.start()
-    host, port = server.get_host_and_port()
-    yield f"http://{host}:{port}"
+    _, port = server.get_host_and_port()
+    yield f"http://127.0.0.1:{port}"
     server.stop()
 
 

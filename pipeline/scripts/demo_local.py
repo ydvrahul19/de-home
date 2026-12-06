@@ -40,11 +40,12 @@ def main() -> None:
     a = ap.parse_args()
 
     from moto.server import ThreadedMotoServer
-    server = ThreadedMotoServer(port=0, verbose=False)
+    # Bind AND connect via 127.0.0.1 explicitly: connecting to 0.0.0.0 fails on Windows (WinError 10049).
+    server = ThreadedMotoServer(ip_address="127.0.0.1", port=0, verbose=False)
     server.start()
-    host, port = server.get_host_and_port()
+    _, port = server.get_host_and_port()
     os.environ.update(
-        AWS_ENDPOINT_URL=f"http://{host}:{port}", AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test",
+        AWS_ENDPOINT_URL=f"http://127.0.0.1:{port}", AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test",
         AWS_DEFAULT_REGION="us-east-1", IDLE_TIMEOUT_S=str(a.pause_s * 2 + 3), FLUSH_MAX_AGE_S="5",
     )
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
